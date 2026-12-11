@@ -1623,8 +1623,12 @@ function optimize!(workspace::BayesOptWorkspace)
         end
         # Run any refits that became due while the sub-solve was active.
         foreach(s -> (_pending_fit(s) && fit_mle!(s)), surrogates)
-        if r.minimum <= minval
-            minval = r.minimum
+        # The exact local solve can improve the objective while violating a
+        # constraint that the surrogate exploration had satisfied. Only
+        # promote it after checking the original model in exact mode.
+        polished_ob, _, _, polished_feasible = _evaluate!(workspace, r.minimizer; ctol)
+        if polished_feasible && polished_ob <= minval
+            minval = polished_ob
             minimizer = copy(r.minimizer)
         end
     end
